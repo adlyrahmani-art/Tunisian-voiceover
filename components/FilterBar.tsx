@@ -99,22 +99,47 @@ const FilterBar: React.FC<FilterBarProps> = ({
                         />
                     </div>
 
-                    {/* Desktop Filter Dropdowns */}
-                    <div className="hidden xl:flex gap-2 shrink-0">
-                         <div className="relative group">
-                            <select
-                                value={filters.gender}
-                                onChange={handleGenderChange}
-                                className="appearance-none bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 py-1.5 pl-3 pr-8 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900 hover:bg-zinc-50 dark:hover:bg-zinc-700 cursor-pointer transition-all"
-                            >
-                                <option value="All">All Genders</option>
-                                {uniqueGenders.map(g => <option key={g} value={g}>{g}</option>)}
-                            </select>
-                            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-zinc-400">
-                                <ChevronDown size={12} />
-                            </div>
-                        </div>
+                    {/* Gender Filter Pills (الكل / ذكر / أنثى) - Always visible on md+ */}
+                    <div className="flex items-center bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl border border-zinc-200 dark:border-zinc-700 shrink-0">
+                        <button
+                            onClick={() => onFilterChange({ ...filters, gender: 'All' })}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                                filters.gender === 'All'
+                                    ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm font-bold'
+                                    : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                            }`}
+                            title="جميع الأصوات (All)"
+                        >
+                            <span className="font-arabic">الكل</span>
+                        </button>
+                        <button
+                            onClick={() => onFilterChange({ ...filters, gender: 'Male' })}
+                            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                                filters.gender === 'Male'
+                                    ? 'bg-blue-600 text-white shadow-sm font-bold'
+                                    : 'text-zinc-600 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400'
+                            }`}
+                            title="أصوات ذكور (Male voices)"
+                        >
+                            <span>👨</span>
+                            <span className="font-arabic">ذكر</span>
+                        </button>
+                        <button
+                            onClick={() => onFilterChange({ ...filters, gender: 'Female' })}
+                            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                                filters.gender === 'Female'
+                                    ? 'bg-rose-600 text-white shadow-sm font-bold'
+                                    : 'text-zinc-600 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400'
+                            }`}
+                            title="أصوات إناث (Female voices)"
+                        >
+                            <span>👩</span>
+                            <span className="font-arabic">أنثى</span>
+                        </button>
+                    </div>
 
+                    {/* Pitch Dropdown (Desktop) */}
+                    <div className="hidden lg:flex gap-2 shrink-0">
                         <div className="relative group">
                             <select
                                 value={filters.pitch}
@@ -167,20 +192,48 @@ const FilterBar: React.FC<FilterBarProps> = ({
         </div>
         
         {/* Mobile Filters Sub-bar */}
-        <div className="xl:hidden border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
-            <div className="px-4 py-2 flex gap-2 overflow-x-auto scrollbar-hide">
+        <div className="lg:hidden border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/70">
+            <div className="px-4 py-2 flex items-center justify-between gap-2 overflow-x-auto scrollbar-hide">
+                 <div className="flex items-center gap-1.5 shrink-0">
+                     <span className="text-[11px] font-bold text-zinc-400 font-arabic">الجنس:</span>
+                     <button
+                         onClick={() => onFilterChange({ ...filters, gender: 'All' })}
+                         className={`px-2 py-0.5 rounded-md text-xs font-semibold font-arabic transition-all ${
+                             filters.gender === 'All'
+                                 ? 'bg-zinc-900 text-white dark:bg-zinc-700 dark:text-white'
+                                 : 'bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700'
+                         }`}
+                     >
+                         الكل
+                     </button>
+                     <button
+                         onClick={() => onFilterChange({ ...filters, gender: 'Male' })}
+                         className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold font-arabic transition-all ${
+                             filters.gender === 'Male'
+                                 ? 'bg-blue-600 text-white font-bold'
+                                 : 'bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700'
+                         }`}
+                     >
+                         <span>👨</span>
+                         <span>ذكر</span>
+                     </button>
+                     <button
+                         onClick={() => onFilterChange({ ...filters, gender: 'Female' })}
+                         className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold font-arabic transition-all ${
+                             filters.gender === 'Female'
+                                 ? 'bg-rose-600 text-white font-bold'
+                                 : 'bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700'
+                         }`}
+                     >
+                         <span>👩</span>
+                         <span>أنثى</span>
+                     </button>
+                 </div>
+
                  <select
-                    value={filters.gender}
-                    onChange={handleGenderChange}
-                    className="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 py-1 px-3 rounded-md text-[10px] font-bold uppercase tracking-wide"
-                >
-                    <option value="All">All Genders</option>
-                    {uniqueGenders.map(g => <option key={g} value={g}>{g}</option>)}
-                </select>
-                <select
                     value={filters.pitch}
                     onChange={handlePitchChange}
-                    className="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 py-1 px-3 rounded-md text-[10px] font-bold uppercase tracking-wide"
+                    className="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 py-1 px-2.5 rounded-md text-[11px] font-medium shrink-0"
                 >
                     <option value="All">All Pitches</option>
                     {uniquePitches.map(p => <option key={p} value={p}>{p}</option>)}

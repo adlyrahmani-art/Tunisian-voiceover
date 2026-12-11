@@ -18,11 +18,13 @@ interface AiTtsPreviewProps {
 const AiTtsPreview: React.FC<AiTtsPreviewProps> = ({ text, voices }) => {
   const [selectedVoiceName, setSelectedVoiceName] = useState(voices[0]?.name || '');
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlayingSample, setIsPlayingSample] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
   const audioContextRef = useRef<AudioContext | null>(null);
   const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null);
+  const sampleAudioRef = useRef<HTMLAudioElement | null>(null);
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -30,6 +32,7 @@ const AiTtsPreview: React.FC<AiTtsPreviewProps> = ({ text, voices }) => {
     return () => {
       isMountedRef.current = false;
       stopAudio();
+      stopSampleAudio();
       if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
         audioContextRef.current.close().catch(console.error);
       }
@@ -41,6 +44,51 @@ const AiTtsPreview: React.FC<AiTtsPreviewProps> = ({ text, voices }) => {
         setSelectedVoiceName(voices[0].name);
     }
   }, [voices, selectedVoiceName]);
+
+  const stopSampleAudio = () => {
+    if (sampleAudioRef.current) {
+      try {
+        sampleAudioRef.current.pause();
+        sampleAudioRef.current.currentTime = 0;
+      } catch (e) {}
+    }
+    if (isMountedRef.current) {
+      setIsPlayingSample(false);
+    }
+  };
+
+  const handleToggleSample = () => {
+    const voiceToPlay = voices.find(v => v.name === selectedVoiceName);
+    if (!voiceToPlay) return;
+
+    if (isPlayingSample && sampleAudioRef.current) {
+      stopSampleAudio();
+      return;
+    }
+
+    stopAudio();
+
+    if (!sampleAudioRef.current) {
+      sampleAudioRef.current = new Audio();
+      sampleAudioRef.current.onended = () => {
+        if (isMountedRef.current) setIsPlayingSample(false);
+      };
+      sampleAudioRef.current.onerror = () => {
+        if (isMountedRef.current) setIsPlayingSample(false);
+      };
+    }
+
+    sampleAudioRef.current.src = voiceToPlay.audioSampleUrl;
+    sampleAudioRef.current.currentTime = 0;
+    sampleAudioRef.current.play()
+      .then(() => {
+        if (isMountedRef.current) setIsPlayingSample(true);
+      })
+      .catch((err) => {
+        console.error("Sample playback failed:", err);
+        if (isMountedRef.current) setIsPlayingSample(false);
+      });
+  };
 
   const stopAudio = () => {
     if (sourceNodeRef.current) {
@@ -54,6 +102,8 @@ const AiTtsPreview: React.FC<AiTtsPreviewProps> = ({ text, voices }) => {
 
   const handlePlay = async (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    
+    stopSampleAudio();
     
     // Prevent multiple clicks while loading
     if (isLoading) return;
@@ -134,23 +184,54 @@ const AiTtsPreview: React.FC<AiTtsPreviewProps> = ({ text, voices }) => {
         {/* Header / Controls */}
         <div className="p-4 flex flex-col sm:flex-row gap-4 items-center justify-between bg-white dark:bg-zinc-800 border-b border-zinc-100 dark:border-zinc-700">
             
-            {/* Voice Selector */}
-            <div className="relative group w-full sm:w-auto">
-                <select
-                    value={selectedVoiceName}
-                    onChange={(e) => setSelectedVoiceName(e.target.value)}
-                    className="appearance-none w-full sm:w-48 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 py-2 pl-3 pr-10 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-zinc-200 dark:focus:ring-zinc-600 cursor-pointer transition-all hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                    disabled={isLoading || isPlaying}
-                >
-                    {voices.map(voice => (
-                        <option key={voice.name} value={voice.name}>
-                            {voice.name} ({voice.analysis.gender})
-                        </option>
-                    ))}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-zinc-400">
-                    <ChevronDown size={14} />
+            {/* Voice Selector with Sample Preview Play Button beside it */}
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="relative group flex-1 sm:w-48">
+                    <select
+                        value={selectedVoiceName}
+                        onChange={(e) => {
+                            setSelectedVoiceName(e.target.value);
+                            stopSampleAudio();
+                        }}
+                        className="appearance-none w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 py-2 pl-3 pr-10 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-zinc-200 dark:focus:ring-zinc-600 cursor-pointer transition-all hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        disabled={isLoading || isPlaying}
+                    >
+                        {voices.map(voice => (
+                            <option key={voice.name} value={voice.name}>
+                                {voice.name} ({voice.analysis.gender})
+                            </option>
+                        ))}
+                    </select>
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-zinc-400">
+                        <ChevronDown size={14} />
+                    </div>
                 </div>
+
+                {/* Bouton Play Sample pour écouter la voix avant de générer */}
+                <button
+                    type="button"
+                    onClick={handleToggleSample}
+                    disabled={isLoading || isPlaying}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-all shrink-0 select-none ${
+                        isPlayingSample
+                            ? 'bg-amber-500 text-white border-amber-600 ring-2 ring-amber-300 dark:ring-amber-900 animate-pulse'
+                            : 'bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-indigo-600 dark:hover:text-indigo-400'
+                    }`}
+                    title={isPlayingSample ? `إيقاف معاينة صوت ${selectedVoiceName}` : `استمع لنموذج صوت ${selectedVoiceName} قبل الاستعمال`}
+                    aria-label="Listen to voice sample"
+                >
+                    {isPlayingSample ? (
+                        <>
+                            <Square size={13} className="fill-current text-white" />
+                            <span className="font-arabic">إيقاف</span>
+                        </>
+                    ) : (
+                        <>
+                            <Play size={13} className="fill-current text-indigo-500" />
+                            <span className="font-arabic">معاينة الصوت</span>
+                        </>
+                    )}
+                </button>
             </div>
 
             {/* Play Button */}

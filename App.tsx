@@ -60,8 +60,13 @@ const App: React.FC = () => {
       const matchGender = filters.gender === 'All' || voice.analysis.gender === filters.gender;
       const matchPitch = filters.pitch === 'All' || voice.analysis.pitch === filters.pitch;
       
-      const searchLower = filters.search.toLowerCase();
+      const searchLower = filters.search.toLowerCase().trim();
+      const matchGenderArabic = 
+        (searchLower.includes('ذكر') || searchLower.includes('ذكور') || searchLower.includes('راجل') || searchLower === 'homme' || searchLower === 'man') ? voice.analysis.gender === 'Male' :
+        (searchLower.includes('أنثى') || searchLower.includes('انثى') || searchLower.includes('إناث') || searchLower.includes('ذكرة') || searchLower.includes('بنية') || searchLower === 'femme' || searchLower === 'woman') ? voice.analysis.gender === 'Female' : false;
+
       const matchSearch = filters.search === '' || 
+        matchGenderArabic ||
         voice.name.toLowerCase().includes(searchLower) || 
         voice.characteristics.some(c => c.toLowerCase().includes(searchLower)) ||
         voice.analysis.characteristics.some(c => c.toLowerCase().includes(searchLower)) ||
